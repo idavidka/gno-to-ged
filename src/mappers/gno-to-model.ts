@@ -2,6 +2,14 @@ import { XMLParser } from "fast-xml-parser";
 import type { Family, Person, Place, Source } from "../model";
 
 /**
+ * fast-xml-parser 4.5 treats `processEntities: true` as a hard cap of 1000
+ * replacements. GenoPro XML uses ordinary escapes (`&amp;`, `&quot;`) and a
+ * few hundred people pass that cap. The ceiling stays finite so a crafted
+ * entity bomb still stops.
+ */
+const GNO_XML_ENTITY_EXPANSION_LIMIT = 1_000_000;
+
+/**
  * Heuristic GNO XML → internal model mapper.
  *
  * Tries common containers:
@@ -24,7 +32,10 @@ export function gnoToModel(xmlText: string): { persons: Person[]; families: Fami
   const parser = new XMLParser({
     ignoreAttributes: false,
     attributeNamePrefix: "@_",
-    allowBooleanAttributes: true
+    allowBooleanAttributes: true,
+    processEntities: {
+      maxTotalExpansions: GNO_XML_ENTITY_EXPANSION_LIMIT,
+    },
   });
   const root = parser.parse(xmlText);
 

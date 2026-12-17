@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { gnoToGed, gedToGno } from "../index";
+import { gnoToModel } from "../mappers/gno-to-model";
+
+/** One past fast-xml-parser 4.5's default of 1000 replacements. */
+const ENTITIES_PAST_DEFAULT_CAP = 1001;
 
 describe("GNO-to-GED Package Smoke Tests", () => {
   describe("Module Exports", () => {
@@ -79,5 +83,12 @@ describe("GNO-to-GED Package Smoke Tests", () => {
       const arr = new Uint8Array([1, 2, 3]);
       await expect(gnoToGed(arr)).rejects.toThrow();
     });
+  });
+
+  it("parses a GenoPro file past the 1000 entity default", () => {
+    const escapes = "&amp;".repeat(ENTITIES_PAST_DEFAULT_CAP);
+    const xml = `<GenoPro><Individuals><Individual ID="1" Name="A${escapes}" /></Individuals></GenoPro>`;
+    const model = gnoToModel(xml);
+    expect(model.persons[0]?.name).toBe(`A${"&".repeat(ENTITIES_PAST_DEFAULT_CAP)}`);
   });
 });
